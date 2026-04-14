@@ -1,9 +1,12 @@
 defmodule Maru.Params.Builder do
-  alias Maru.Params.{Runtime, TypeError}
+  @moduledoc false
+  alias Maru.Params.Runtime
+  alias Maru.Params.TypeError
 
   defmacro __using__(_) do
     quote do
       import unquote(__MODULE__)
+
       @params []
       @given_condition nil
     end
@@ -205,10 +208,10 @@ defmodule Maru.Params.Builder do
   end
 
   defp do_build_param(:blank_func, %{args: args, info: info, runtime: runtime}, _env) do
-    has_default? = args |> Map.has_key?(:default)
-    required? = args |> Map.fetch!(:__required__)
-    name = args |> Map.fetch!(:__name__)
-    keep_blank? = args |> Map.get(:keep_blank, false)
+    has_default? = Map.has_key?(args, :default)
+    required? = Map.fetch!(args, :__required__)
+    name = Map.fetch!(args, :__name__)
+    keep_blank? = Map.get(args, :keep_blank, false)
 
     unpassed =
       {has_default?, required?}
@@ -243,9 +246,7 @@ defmodule Maru.Params.Builder do
     }
   end
 
-  defp do_build_param(:ignore_func, %{args: args, info: info, runtime: runtime}, %Macro.Env{
-         module: module
-       }) do
+  defp do_build_param(:ignore_func, %{args: args, info: info, runtime: runtime}, %Macro.Env{module: module}) do
     given_condition = Module.get_attribute(module, :given_condition)
 
     func =
@@ -341,6 +342,7 @@ defmodule Maru.Params.Builder do
           parser_args =
             args
             |> Map.take(module.parser_arguments())
+            |> Map.put_new(:options, [])
             |> Macro.escape()
 
           validator_args =
